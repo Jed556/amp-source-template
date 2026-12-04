@@ -1,4 +1,4 @@
-# AutoMidiPlayer Discovery source template
+# Auto MIDI Player Discovery source template
 
 Publish a MIDI catalog through a small HTTPS API. Discovery can use the manifest to browse, search, show details, and resolve preview or download links. The bundled Middle C exercise works offline. This is a proposed v1 provider contract for the desktop integration.
 
