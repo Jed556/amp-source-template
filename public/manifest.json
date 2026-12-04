@@ -1,0 +1,12 @@
+{
+  "protocolVersion": 1,
+  "id": "example-midi",
+  "name": "Example MIDI",
+  "endpoints": {
+    "browse": "/api/browse",
+    "search": "/api/search",
+    "details": "/api/details?id={id}",
+    "preview": "/api/preview?id={id}",
+    "download": "/api/download?id={id}"
+  }
+}
