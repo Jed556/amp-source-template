@@ -1,20 +1,91 @@
-# Auto MIDI Player Discovery source template
+# Auto MIDI Player Discovery Add-on Template
 
-Publish a MIDI catalog through a small HTTPS API. Discovery can use the manifest to browse, search, show details, and resolve preview or download links. The bundled Middle C exercise works offline. This is a proposed v1 provider contract for the desktop integration.
+Build and deploy a **MIDI Source add-on** for [Auto MIDI Player (AMP)](https://github.com/Jed556/AutoMidiPlayer) using zero-dependency Node.js 22 serverless functions.
 
-## Run locally
+Once deployed over HTTPS, anyone can paste your add-on's `manifest.json` URL into AMP's **Settings → MIDI Sources** to browse, search, preview, and download MIDIs from your catalog directly inside the **Discover** page.
 
-Use Node.js 22 and run `npm start`. Open <http://127.0.0.1:3000/manifest.json> or <http://127.0.0.1:3000/api/search?q=piano>. Run `npm test` to exercise the contract. The project uses Node built-ins and requires no dependency installation.
+> **Related AMP guides:** [Using Discover](https://github.com/Jed556/AutoMidiPlayer/wiki/How-to-Use#discover) · [Adding & Managing MIDI Sources](https://github.com/Jed556/AutoMidiPlayer/wiki/How-to-Use#settings-midi-sources)
 
-## Create a source
+---
 
-1. Set your permanent source ID and display name in `public/manifest.json`. Keep item IDs stable across refreshes. Discovery identifies items by source ID and item ID together.
-2. Adapt `lib/provider.js` to your upstream API. To try the included JSON adapter, set the server environment variable `SOURCE_CATALOG_URL` to a fixed public HTTPS URL serving an array like the example below. The adapter accepts media from that catalog's origin. For providers with a separate CDN, explicitly allow its origin and include it in the directory submission.
-3. For a large or searchable upstream catalog, implement its native paging and search in the API layer. The example adapter reads up to 1 MiB and paginates in memory. Its responses are public and cacheable for one minute on clients and five minutes on shared caches. Use private, non-cacheable responses for personalized results or expiring media grants.
-4. Import this folder as the project root on Vercel, select **Other**, use Node.js 22, leave the build command empty, and serve static output from `public`. The files in `api/` are Node functions. Check the deployed manifest, search, and MIDI URLs before submitting.
-5. Submit the HTTPS manifest URL, source ID, and allowed API and media origins to the Discovery directory for review. Verification belongs to the directory and client. The template supplies no signing keys or self-issued verification flag.
+## Using an Add-on in Auto MIDI Player
 
-Example upstream record:
+If you want to install a deployed MIDI Source add-on into AMP:
+
+1. Open **Auto MIDI Player** and go to **Settings → MIDI Sources**.
+2. Paste the add-on's public HTTPS URL (for example `https://example.com` or `https://example.com/manifest.json`) into the **Source manifest URL** box.
+   - If you paste only an origin (`https://example.com`), AMP automatically checks `/manifest.json` at that origin.
+3. Click **+** (**Add source**). AMP validates the manifest, adds the source as a **Custom** source, and shows **Source connected** when reachable.
+4. Make sure the toggle next to the source is turned **on**, then open the **Discover** tab to browse, preview, and download songs.
+
+> [!NOTE]
+> AMP requires a **public HTTPS** URL without embedded credentials, URL fragments, redirects, or private/loopback IP addresses. Localhost URLs such as `http://127.0.0.1:3000` are for local testing only and cannot be imported into the desktop app until deployed to HTTPS.
+
+---
+
+## How to Build Your Own Add-on
+
+### Prerequisites
+
+- **Node.js 22** or later (everything runs on Node built-ins — no `npm install` needed).
+- A hosting provider that supports HTTPS and Node serverless functions or Node HTTP routing (configured out of the box for [Vercel](https://vercel.com/)).
+
+### Step 1: Clone and run the local sample server
+
+This template ships with a working offline **Middle C** sample song so you can test the entire workflow immediately:
+
+```bash
+git clone https://github.com/Jed556/amp-source-template.git my-amp-source
+cd my-amp-source
+npm start
+```
+
+With the server running, test the sample endpoints locally:
+
+- Manifest: <http://127.0.0.1:3000/manifest.json>
+- Browse catalog: <http://127.0.0.1:3000/api/browse>
+- Search catalog: <http://127.0.0.1:3000/api/search?q=piano>
+- Song details: <http://127.0.0.1:3000/api/details?id=middle-c>
+
+Run the built-in test suite anytime to check contract compliance:
+
+```bash
+npm test
+```
+
+### Step 2: Configure `public/manifest.json` and icon
+
+Update [`public/manifest.json`](public/manifest.json) with your add-on's permanent identity and supported endpoints:
+
+```json
+{
+  "protocolVersion": 1,
+  "id": "my-midi-catalog",
+  "name": "My MIDI Catalog",
+  "icon": "/icon.png",
+  "endpoints": {
+    "browse": "/api/browse",
+    "search": "/api/search",
+    "details": "/api/details?id={id}",
+    "preview": "/api/preview?id={id}",
+    "download": "/api/download?id={id}"
+  }
+}
+```
+
+- **`protocolVersion`**: Must be `1`.
+- **`id`**: Permanent unique identifier for your source (max 200 characters). Keep item `id`s stable too, because AMP tracks downloaded songs and **Recents** by `(sourceId, itemId)`.
+- **`name`**: Display name shown in AMP's **Discover** switcher and **Settings → MIDI Sources**.
+- **`icon`**: Optional path (such as `/icon.png`) or public HTTPS URL for your source icon. Replace [`public/icon.png`](public/icon.png) with your own icon image.
+- **`endpoints`**: `browse` is required. All endpoint paths must resolve to the same HTTPS origin as your manifest. Remove any optional endpoint (`search`, `details`, `preview`, `download`) that your source does not support, and adjust [`test/source.test.js`](test/source.test.js) accordingly.
+
+### Step 3: Connect your catalog (`lib/provider.js`)
+
+Choose whichever integration model fits your data:
+
+#### Option A: Static or hosted JSON catalog (`SOURCE_CATALOG_URL`)
+
+The included adapter in [`lib/provider.js`](lib/provider.js) can load a JSON array from a public HTTPS URL set in the `SOURCE_CATALOG_URL` environment variable (up to 1 MiB, with relative media paths resolved against the catalog URL's origin):
 
 ```json
 [{
@@ -34,17 +105,106 @@ Example upstream record:
 }]
 ```
 
-## Proposed v1 contract
+#### Option B: Custom API or database adapter
 
-All manifest endpoints use GET and paths relative to the source origin. Clients URL-encode each item ID substituted for `{id}`. Remove unsupported actions from the manifest. The source returns data as JSON. Discovery owns layout and renders metadata as plain text.
+For dynamic sources or large catalogs:
 
-| Action | Inputs | Successful response |
+1. Replace `getCatalog()` (and upstream fetching) in [`lib/provider.js`](lib/provider.js) to query your API or database and map each record to the AMP v1 item shape.
+2. For large catalogs that should not be loaded into memory at once, replace the in-memory paging/filtering in [`lib/api.js`](lib/api.js) (or edit [`api/browse.js`](api/browse.js), [`api/search.js`](api/search.js), [`api/details.js`](api/details.js), [`api/preview.js`](api/preview.js), and [`api/download.js`](api/download.js) directly) to pass queries and opaque cursors straight to your backend.
+3. Include helpful `details` labels:
+   - **`Artist`**, **`Arranger`**, and **`Uploader`** appear cleanly on cards and become clickable user filters in AMP's Details sidebar when `search` is enabled.
+   - **`Artist`** (and title/artwork) is also saved automatically into the song's library entry when downloaded in AMP.
+   - **`BPM`** and **`Downloads`** are formatted automatically on cards and details panels.
+
+### Step 4: Verify with `npm test`
+
+Run:
+
+```bash
+npm test
+```
+
+The default test suite starts a local server against your manifest endpoints and verifies:
+- `browse`, `search` (including `field` filtering), `details`, `preview`, and `download` responses,
+- pagination cursor handling,
+- PNG and MIDI magic-byte integrity (`public/` sample assets), and
+- HTTP `400`, `404`, `405`, and `502` error formatting.
+
+### Step 5: Deploy to a public HTTPS host
+
+#### Deploying on Vercel (recommended)
+
+1. Push your repository to GitHub (or import the project directory directly in Vercel).
+2. Set the project root to your template folder.
+3. Choose Framework Preset: **Other**.
+4. Select **Node.js 22.x**.
+5. Leave the **Build Command** empty and set **Output Directory** to `public`.
+6. If using the built-in JSON catalog adapter, add the `SOURCE_CATALOG_URL` environment variable in Vercel Project Settings.
+7. Deploy, then open `https://<your-deployment>/manifest.json` and `https://<your-deployment>/api/browse` in your browser to confirm both return valid JSON.
+
+Any other Node.js HTTPS host works as well, provided static files in `public/` and functions under `api/` are served at the matching paths.
+
+### Step 6: Load it into AMP (or submit to the Official Directory)
+
+- **Use immediately as a Custom source:** Copy your deployed `https://<your-deployment>/manifest.json` URL and follow [Using an Add-on in Auto MIDI Player](#using-an-add-on-in-auto-midi-player).
+- **Optional — Official directory inclusion:** If you want your source listed in AMP's verified directory presets, open an issue or PR on Auto MIDI Player with your public HTTPS manifest URL, permanent source `id`, and all allowed API and media CDN origins for review. Verification belongs to the directory and client; manifests themselves have no self-signed verified flag.
+
+---
+
+## Project Structure
+
+| File / Folder | Purpose |
+| --- | --- |
+| `public/manifest.json` | Source ID, display name, icon path, and supported v1 endpoint paths |
+| `public/icon.png` | Default source icon served at `/icon.png` |
+| `public/midi/`, `public/art/`, `public/avatars/` | Bundled sample MIDI and image assets for offline testing |
+| `lib/provider.js` | Catalog loader and field mapper (edit this first for your catalog) |
+| `lib/api.js` | Shared HTTP handler implementing pagination, search, validation, and caching headers |
+| `api/*.js` | Serverless route wrappers for `browse`, `search`, `details`, `preview`, and `download` |
+| `dev.js` | Local Node HTTP server serving `public/` assets and `/api/*` routes |
+| `test/source.test.js` | Automated contract tests (`npm test`) |
+
+---
+
+## Protocol v1 Reference
+
+All manifest endpoints use HTTP `GET` on paths relative to the manifest's origin. Clients URL-encode each item ID substituted for `{id}`. Return JSON for every response; AMP owns UI layout and renders all metadata as plain text.
+
+### Endpoints
+
+| Action | Request | Success Response (`200`) |
 | --- | --- | --- |
-| Browse | Optional opaque `cursor` | `{ items, nextCursor }` |
-| Search | `q`, optional `field` (`artist`, `arranger`, `uploader`), optional opaque `cursor` | Same page shape as browse |
-| Details | Item ID | One item |
-| Preview, download | Item ID | `{ "url": "..." }` pointing to a MIDI file |
+| **Browse** (`browse`) | Optional `?cursor=<opaque>` | `{ "items": Item[], "nextCursor": string \| null }` |
+| **Search** (`search`) | `?q=<query>`, optional `&field=artist\|arranger\|uploader`, optional `&cursor=<opaque>` | `{ "items": Item[], "nextCursor": string \| null }` |
+| **Details** (`details`) | `{id}` substituted with URL-encoded item ID | Single `Item` object |
+| **Preview** (`preview`) | `{id}` substituted with URL-encoded item ID | `{ "url": "<https-or-relative-midi-url>" }` |
+| **Download** (`download`) | `{id}` substituted with URL-encoded item ID | `{ "url": "<https-or-relative-midi-url>" }` |
 
-Manifests may include an optional `icon` path or public HTTPS URL. Items contain `id`, `title`, optional `artwork`, optional string arrays `tags` and `instruments`, optional `details` entries with string `label`, `value`, and optional `avatar`, and per-item booleans `canPreview` and `canDownload`. Hide empty sections. A null next cursor marks the last page. Resolve relative media and image URLs against the source origin. The client should enforce its reviewed origins on links and redirects and validate the MIDI or image bytes before playback, import, or display.
+### Item schema
 
-Errors use `{ "error": "message" }`. The example returns 400 for invalid inputs, 404 for unknown items or unavailable media, 405 for unsupported methods, and 502 when the upstream catalog cannot be read.
+```json
+{
+  "id": "study-1",
+  "title": "Piano Study",
+  "artwork": "/art/study-1.png",
+  "tags": ["Study"],
+  "instruments": ["Piano"],
+  "details": [
+    { "label": "Artist", "value": "Traditional" },
+    { "label": "Arranger", "value": "AMP Example", "avatar": "/avatars/example.png" },
+    { "label": "BPM", "value": "120" },
+    { "label": "Downloads", "value": "1500" }
+  ],
+  "canPreview": true,
+  "canDownload": true
+}
+```
+
+- Omit empty fields or return empty arrays where data is absent (`nextCursor: null` indicates the last page).
+- Relative `icon`, `artwork`, `avatar`, and preview/download `url` values are resolved against the source origin (or your catalog URL origin in `lib/provider.js`).
+- AMP validates response sizes, blocks redirects/credentials/private IPs, restricts endpoints and media URLs for custom sources to the manifest origin (unless listed as verified media origins in the official directory), and checks MIDI (`MThd`) and image bytes before playback, display, or import.
+
+### Error responses & caching
+
+- Return `{ "error": "message" }` with standard status codes (`400` invalid input, `404` unknown item or missing media, `405` non-`GET`, `502` upstream catalog unavailable).
+- The template sets `Cache-Control: public, max-age=60, s-maxage=300` on `200` responses and `no-store` on errors. Switch to `Cache-Control: private, no-store` if your API returns user-specific results or short-lived signed download URLs.
