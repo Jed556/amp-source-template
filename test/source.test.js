@@ -23,8 +23,23 @@ test('follow manifest through browse, search, details, preview and download', as
   assert.equal(page.nextCursor, null);
   const [item] = page.items;
   assert.deepEqual(item.instruments, ['Piano']);
+  assert.equal(manifest.icon, '/icon.png');
+  assert.equal(item.artwork, '/art/middle-c.png');
+  const arranger = item.details.find(d => d.label === 'Arranger');
+  const uploader = item.details.find(d => d.label === 'Uploader');
+  assert.equal(arranger?.avatar, '/avatars/example.png');
+  assert.equal(uploader?.avatar, '/avatars/example.png');
+  for (const imgPath of [manifest.icon, item.artwork, arranger.avatar]) {
+    const png = await readFile(new URL('../public' + imgPath, import.meta.url));
+    assert.deepEqual(png.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
   assert.deepEqual(await (await request(paths.search + '?q=piano')).json(), page);
+  assert.deepEqual(await (await request(paths.search + '?q=trad&field=artist')).json(), page);
+  assert.deepEqual(await (await request(paths.search + '?q=amp%20example&field=arranger')).json(), page);
+  assert.deepEqual(await (await request(paths.search + '?q=amp%20example&field=uploader')).json(), page);
+  assert.deepEqual((await (await request(paths.search + '?q=amp&field=uploader')).json()).items, []);
   assert.deepEqual((await (await request(paths.search + '?q=absent')).json()).items, []);
+  assert.equal((await request(paths.search + '?q=piano&field=invalid')).status, 400);
   assert.deepEqual(await (await request(paths.details.replace('{id}', item.id))).json(), item);
   for (const path of [paths.preview, paths.download]) {
     const { url } = await (await request(path.replace('{id}', item.id))).json();

@@ -2,6 +2,7 @@
   "protocolVersion": 1,
   "id": "example-midi",
   "name": "Example MIDI",
+  "icon": "/icon.png",
   "endpoints": {
     "browse": "/api/browse",
     "search": "/api/search",

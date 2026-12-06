@@ -22,6 +22,12 @@ Example upstream record:
   "name": "Piano Study",
   "genres": ["Study"],
   "programs": ["Piano"],
+  "artist": "Traditional",
+  "arranger": "AMP Example",
+  "uploader": "AMP Example",
+  "artwork": "./art/study-1.png",
+  "arrangerAvatar": "./avatars/example.png",
+  "uploaderAvatar": "./avatars/example.png",
   "difficulty": "Beginner",
   "file": "./files/study-1.mid",
   "sample": "./previews/study-1.mid"
@@ -35,10 +41,10 @@ All manifest endpoints use GET and paths relative to the source origin. Clients 
 | Action | Inputs | Successful response |
 | --- | --- | --- |
 | Browse | Optional opaque `cursor` | `{ items, nextCursor }` |
-| Search | `q`, optional opaque `cursor` | Same page shape as browse |
+| Search | `q`, optional `field` (`artist`, `arranger`, `uploader`), optional opaque `cursor` | Same page shape as browse |
 | Details | Item ID | One item |
 | Preview, download | Item ID | `{ "url": "..." }` pointing to a MIDI file |
 
-Items contain `id`, `title`, optional string arrays `tags` and `instruments`, optional `details` entries with string `label` and `value`, and per-item booleans `canPreview` and `canDownload`. Hide empty sections. A null next cursor marks the last page. Resolve relative media URLs against the source origin. The client should enforce its reviewed origins on links and redirects and validate the MIDI before playback or import.
+Manifests may include an optional `icon` path or public HTTPS URL. Items contain `id`, `title`, optional `artwork`, optional string arrays `tags` and `instruments`, optional `details` entries with string `label`, `value`, and optional `avatar`, and per-item booleans `canPreview` and `canDownload`. Hide empty sections. A null next cursor marks the last page. Resolve relative media and image URLs against the source origin. The client should enforce its reviewed origins on links and redirects and validate the MIDI or image bytes before playback, import, or display.
 
 Errors use `{ "error": "message" }`. The example returns 400 for invalid inputs, 404 for unknown items or unavailable media, 405 for unsupported methods, and 502 when the upstream catalog cannot be read.

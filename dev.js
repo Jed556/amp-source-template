@@ -3,7 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { endpoint } from './lib/api.js';
 
 const routes = new Map(['browse', 'search', 'details', 'preview', 'download'].map(action => ['/api/' + action, endpoint(action)]));
-const assets = new Map([['/manifest.json', 'application/json'], ['/midi/middle-c.mid', 'audio/midi']]);
+const assets = new Map([
+  ['/manifest.json', 'application/json'],
+  ['/icon.png', 'image/png'],
+  ['/midi/middle-c.mid', 'audio/midi'],
+  ['/art/middle-c.png', 'image/png'],
+  ['/avatars/example.png', 'image/png'],
+]);
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (routes.has(path)) return routes.get(path)(req, res);
