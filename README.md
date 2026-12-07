@@ -208,3 +208,11 @@ All manifest endpoints use HTTP `GET` on paths relative to the manifest's origin
 
 - Return `{ "error": "message" }` with standard status codes (`400` invalid input, `404` unknown item or missing media, `405` non-`GET`, `502` upstream catalog unavailable).
 - The template sets `Cache-Control: public, max-age=60, s-maxage=300` on `200` responses and `no-store` on errors. Switch to `Cache-Control: private, no-store` if your API returns user-specific results or short-lived signed download URLs.
+
+---
+
+## Legal, Ownership & Takedowns (DMCA)
+
+- **Official vs. Third-Party Add-ons:** Only MIDI Source add-ons explicitly marked as **Official** inside Auto MIDI Player are made and maintained by Jed556. Third-party or **Custom** add-ons built from or deployed using this template are independently created, hosted, and operated by their respective owners and are not made, hosted, or endorsed by Auto MIDI Player or Jed556.
+- **Add-on Owner Responsibility:** Anyone deploying an add-on using this template is solely responsible for the catalog, MIDI files, artwork, metadata, and copyright compliance of their service, including responding to DMCA or content takedown requests.
+- **DMCA & Takedown Requests:** Rights holders seeking content removal or submitting copyright/DMCA takedown notices should contact the respective add-on owner (or the upstream catalog host serving the files) directly. For issues specifically concerning an **Official** add-on maintained by Jed556, contact Jed556 via the [Auto MIDI Player GitHub repository](https://github.com/Jed556/AutoMidiPlayer).
