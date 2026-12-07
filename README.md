@@ -12,6 +12,9 @@ Once deployed over HTTPS, anyone can paste your add-on's `manifest.json` URL int
 
 If you want to install a deployed MIDI Source add-on into AMP:
 
+- **One-click add:** Open the deployed HTTPS add-on dashboard (`/`) in your browser and click **Add to Auto MIDI Player** (`automidiplayer://add-source?url=...`). This opens Auto MIDI Player directly to **Settings → MIDI Sources** and installs the add-on automatically (portable builds should be launched once beforehand so they can register the `automidiplayer://` protocol handler on Windows, macOS, or Linux).
+- **Manual add:**
+
 1. Open **Auto MIDI Player** and go to **Settings → MIDI Sources**.
 2. Paste the add-on's public HTTPS URL (for example `https://example.com` or `https://example.com/manifest.json`) into the **Source manifest URL** box.
    - If you paste only an origin (`https://example.com`), AMP automatically checks `/manifest.json` at that origin.
@@ -110,7 +113,7 @@ The included adapter in [`lib/provider.js`](lib/provider.js) can load a JSON arr
 For dynamic sources or large catalogs:
 
 1. Replace `getCatalog()` (and upstream fetching) in [`lib/provider.js`](lib/provider.js) to query your API or database and map each record to the AMP v1 item shape.
-2. For large catalogs that should not be loaded into memory at once, replace the in-memory paging/filtering in [`lib/api.js`](lib/api.js) (or edit [`api/browse.js`](api/browse.js), [`api/search.js`](api/search.js), [`api/details.js`](api/details.js), [`api/preview.js`](api/preview.js), and [`api/download.js`](api/download.js) directly) to pass queries and opaque cursors straight to your backend.
+2. For large catalogs that should not be loaded into memory at once, replace the in-memory paging/filtering in [`lib/api.js`](lib/api.js) (or adjust the `createRouter` action dispatch in [`lib/api.js`](lib/api.js)) to pass queries and opaque cursors straight to your backend.
 3. Include helpful `details` labels:
    - **`Artist`**, **`Arranger`**, and **`Uploader`** appear cleanly on cards and become clickable user filters in AMP's Details sidebar when `search` is enabled.
    - **`Artist`** (and title/artwork) is also saved automatically into the song's library entry when downloaded in AMP.
@@ -139,8 +142,11 @@ The default test suite starts a local server against your manifest endpoints and
 3. Choose Framework Preset: **Other**.
 4. Select **Node.js 22.x**.
 5. Leave the **Build Command** empty and set **Output Directory** to `public`.
-6. If using the built-in JSON catalog adapter, add the `SOURCE_CATALOG_URL` environment variable in Vercel Project Settings.
-7. Deploy, then open `https://<your-deployment>/manifest.json` and `https://<your-deployment>/api/browse` in your browser to confirm both return valid JSON.
+6. Optional environment variables in Vercel Project Settings:
+   - `SOURCE_CATALOG_URL`: public HTTPS JSON catalog URL for the built-in adapter.
+   - `SOURCE_WEBSITE_URL` / `SOURCE_WEBSITE_LABEL`: source website URL and label linked in the status dashboard header.
+   - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` & `KV_REST_API_TOKEN`): optional persistent request counter across cold starts.
+7. Deploy, then open `https://<your-deployment>/` (status dashboard), `https://<your-deployment>/manifest.json`, and `https://<your-deployment>/api/browse` in your browser to confirm everything works.
 
 Any other Node.js HTTPS host works as well, provided static files in `public/` and functions under `api/` are served at the matching paths.
 
@@ -155,14 +161,16 @@ Any other Node.js HTTPS host works as well, provided static files in `public/` a
 
 | File / Folder | Purpose |
 | --- | --- |
+| `public/index.html`, `styles.css`, `dashboard.js`, `piano.js` | Status, metrics, cache telemetry, and interactive piano web dashboard served at `/` |
 | `public/manifest.json` | Source ID, display name, icon path, and supported v1 endpoint paths |
 | `public/icon.png` | Default source icon served at `/icon.png` |
 | `public/midi/`, `public/art/`, `public/avatars/` | Bundled sample MIDI and image assets for offline testing |
-| `lib/provider.js` | Catalog loader and field mapper (edit this first for your catalog) |
-| `lib/api.js` | Shared HTTP handler implementing pagination, search, validation, and caching headers |
-| `api/*.js` | Serverless route wrappers for `browse`, `search`, `details`, `preview`, and `download` |
+| `lib/provider.js` | Catalog loader, cache stats, source info, and field mapper (edit this first for your catalog) |
+| `lib/metrics.js` | Live traffic, CPU, memory, disk, cache, and upstream health telemetry collector |
+| `lib/api.js` | Shared HTTP handler & unified router implementing pagination, search, validation, status, and caching headers |
+| `api/index.js` & `vercel.json` | Single unified Vercel serverless entry point routing `/api/:action` so `/api/status` shares warm state |
 | `dev.js` | Local Node HTTP server serving `public/` assets and `/api/*` routes |
-| `test/source.test.js` | Automated contract tests (`npm test`) |
+| `test/source.test.js` | Automated contract and status/metrics tests (`npm test`) |
 
 ---
 

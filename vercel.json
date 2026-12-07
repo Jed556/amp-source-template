@@ -1,0 +1,13 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:action",
+      "destination": "/api/index?__action=:action"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "public/**"
+    }
+  }
+}

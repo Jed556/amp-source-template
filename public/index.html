@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Example MIDI - Auto MIDI Player MIDI Source Add-on</title>
+  <link rel="icon" href="/icon.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('amp-addon-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-lockup">
+        <img src="/amp-logo.svg" alt="Auto MIDI Player" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">Auto MIDI Player</span>
+          <span class="brand-subtitle">MIDI Source Add-on</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a id="source-link" class="source-link-pill theme-ghost-button" href="https://github.com/Jed556/amp-source-template" target="_blank" rel="noopener noreferrer" title="Open upstream source website">
+          <img id="source-link-icon" src="/icon.png" alt="" class="source-link-icon" />
+          <span id="source-link-label" class="source-link-label">amp-source-template</span>
+          <svg class="external-arrow" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6.5 3.5H12.5V9.5M12.2 3.8L5.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+
+        <button id="theme-toggle-btn" type="button" class="icon-action-btn theme-ghost-button" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode"></button>
+      </div>
+    </div>
+  </header>
+
+  <div id="page-scroll-viewer" class="custom-scroll-viewer page-scroll-viewer">
+    <main id="page-scroll-content" class="scroll-content" tabindex="-1">
+      <div class="page-wrap">
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <span id="error-message">Unable to reach status endpoint.</span>
+          <button id="error-retry-btn" type="button" class="btn theme-ghost-button">Retry</button>
+        </div>
+
+      <!-- Hero / Service Status Card -->
+      <section class="card">
+        <div class="hero-header-stack">
+          <div class="hero-top">
+            <div class="hero-identity">
+              <div class="hero-icon-wrap">
+                <img id="hero-icon" src="/icon.png" alt="Example MIDI icon" />
+              </div>
+              <div class="hero-meta">
+                <div class="hero-title-row">
+                  <h1 id="hero-name" class="hero-name">Example MIDI</h1>
+                </div>
+                <div class="hero-badges">
+                  <span id="protocol-badge" class="meta-pill">Protocol v1</span>
+                  <span id="version-badge" class="meta-pill tabular">v0.2.0</span>
+                  <span id="runtime-badge" class="meta-pill">Vercel · local</span>
+                  <span id="uptime-badge" class="meta-pill tabular">Uptime 0s</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <a id="add-to-app-btn" href="automidiplayer://add-source" class="btn primary">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M8.75 2.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+                </svg>
+                <span id="add-to-app-label">Add to Auto MIDI Player</span>
+              </a>
+              <button id="copy-manifest-btn" type="button" class="btn theme-ghost-button">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M4 2.5A1.5 1.5 0 0 1 5.5 1h6A1.5 1.5 0 0 1 13 2.5v8a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 4 10.5v-8ZM2.5 4A1.5 1.5 0 0 0 1 5.5v7A2.5 2.5 0 0 0 3.5 15h6A1.5 1.5 0 0 0 11 13.5V13H5.5A2.5 2.5 0 0 1 3 10.5V4h-.5Z" />
+                </svg>
+                <span id="copy-manifest-label">Copy Manifest URL</span>
+              </button>
+              <button id="refresh-btn" type="button" class="btn theme-ghost-button" title="Probe upstream and refresh metrics">
+                <span id="refresh-icon-slot" class="btn-icon-slot" aria-hidden="true"></span>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="open-app-fallback-sweep" class="gradient-sweep vertical" aria-hidden="true">
+            <div class="gradient-sweep-inner">
+              <div id="open-app-fallback" class="app-launch-hint" role="status" aria-live="polite">
+                <div class="app-launch-hint-text">
+                  <strong id="open-app-fallback-title">Didn't open Auto MIDI Player?</strong>
+                  <span id="open-app-fallback-body">
+                    Make sure Auto MIDI Player is installed and updated (if using a portable build, launch it once first to register links), or paste the manifest URL manually under <strong>Settings &rarr; MIDI Sources</strong>.
+                  </span>
+                </div>
+                <div class="app-launch-hint-actions">
+                  <button id="fallback-copy-btn" type="button" class="btn theme-ghost-button">Copy Manifest URL</button>
+                  <a class="btn theme-ghost-button" href="https://github.com/Jed556/AutoMidiPlayer/releases" target="_blank" rel="noopener noreferrer">Get Auto MIDI Player</a>
+                  <button id="fallback-dismiss-btn" type="button" class="btn theme-ghost-button" aria-label="Dismiss message">Dismiss</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-subgrid">
+          <div class="subcard">
+            <div class="subcard-header">
+              <span class="subcard-title">Upstream Source</span>
+              <span id="upstream-catalog" class="meta-pill tabular">Catalog</span>
+            </div>
+            <div class="upstream-row">
+              <a id="upstream-link" class="upstream-link" href="https://github.com/Jed556/amp-source-template" target="_blank" rel="noopener noreferrer">
+                <span id="upstream-link-text">amp-source-template</span>
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M6.5 3.5H12.5V9.5M12.2 3.8L5.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <span id="upstream-latency" class="card-subtext tabular">-</span>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="subcard-header">
+              <span class="subcard-title">Manifest Endpoints</span>
+              <a href="/manifest.json" target="_blank" rel="noopener noreferrer" class="upstream-link" style="font-size:11.5px;">manifest.json</a>
+            </div>
+            <div id="endpoint-pills" class="endpoint-pills">
+              <span class="endpoint-pill">/api/browse</span>
+              <span class="endpoint-pill">/api/search</span>
+              <span class="endpoint-pill">/api/details?id={id}</span>
+              <span class="endpoint-pill">/api/preview?id={id}</span>
+              <span class="endpoint-pill">/api/download?id={id}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Traffic & CPU Metrics Grid -->
+      <div class="metrics-grid">
+        <!-- Ongoing Traffic & Requests -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Ongoing Traffic &amp; Requests</h2>
+              <span class="card-subtext">Live API invocations, concurrency, and endpoint throughput</span>
+            </div>
+            <span id="traffic-scope" class="meta-pill">Warm Instance</span>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <span class="stat-label">Total Requests</span>
+              <span id="total-requests" class="stat-value tabular">0</span>
+              <span class="stat-sub">MIDI endpoints</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Ongoing</span>
+              <span id="in-flight" class="stat-value tabular">0</span>
+              <span id="peak-in-flight" class="stat-sub tabular">Peak 0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Throughput</span>
+              <span id="req-per-min" class="stat-value tabular">0</span>
+              <span class="stat-sub">req / min</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Avg Latency</span>
+              <span id="avg-latency" class="stat-value tabular">0 ms</span>
+              <span id="p95-latency" class="stat-sub tabular">p95: 0 ms</span>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-header">
+              <span>60s Request Activity (5s buckets)</span>
+              <span>Live</span>
+            </div>
+            <svg id="traffic-spark" class="spark-svg" viewBox="0 0 300 54" preserveAspectRatio="none" aria-label="Request activity chart"></svg>
+          </div>
+
+          <div class="subcard">
+            <div class="subcard-header">
+              <span class="subcard-title">Endpoint Breakdown</span>
+            </div>
+            <div id="endpoint-bars" class="endpoint-bars"></div>
+            <div class="response-summary">
+              <div class="resp-badges tabular">
+                <span><span class="resp-dot" style="background:var(--accent)"></span><span id="resp-ok">2xx: 0</span></span>
+                <span><span class="resp-dot" style="background:var(--warning-color)"></span><span id="resp-client">4xx: 0</span></span>
+                <span><span class="resp-dot" style="background:var(--danger-color)"></span><span id="resp-server">5xx: 0</span></span>
+              </div>
+              <span id="status-checks" class="tabular">Health polls: 0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- CPU & Runtime -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">CPU &amp; Runtime</h2>
+              <span class="card-subtext">Active processor utilization, event loop lag, and environment</span>
+            </div>
+          </div>
+
+          <div class="stats-row cols-3">
+            <div class="stat-box">
+              <span class="stat-label">Active CPU</span>
+              <span id="cpu-active" class="stat-value tabular">0.0%</span>
+              <span id="cpu-util-sub" class="stat-sub tabular">0.0% across 1 vCPU</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">CPU / Request</span>
+              <span id="cpu-per-req" class="stat-value tabular">0 ms</span>
+              <span class="stat-sub">Avg active time</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Event Loop Lag</span>
+              <span id="cpu-loop-lag" class="stat-value tabular">0 ms</span>
+              <span id="cpu-loop-p95" class="stat-sub tabular">p95: 0 ms</span>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-header">
+              <span>CPU Utilization History</span>
+              <span id="cpu-total-ms" class="tabular">0 ms total</span>
+            </div>
+            <svg id="cpu-spark" class="spark-svg" viewBox="0 0 300 54" preserveAspectRatio="none" aria-label="CPU utilization chart"></svg>
+          </div>
+
+          <div class="subcard">
+            <div class="subcard-header">
+              <span class="subcard-title">User vs System CPU Time</span>
+              <span class="card-subtext tabular"><span id="cpu-user-ms">0 ms</span> user · <span id="cpu-sys-ms">0 ms</span> sys</span>
+            </div>
+            <div class="bar-track">
+              <div id="cpu-user-bar" class="bar-fill" style="width: 50%"></div>
+            </div>
+            <div class="kv-grid">
+              <div class="kv-item">
+                <span class="kv-label">Compute Cores</span>
+                <span id="cpu-cores" class="kv-val tabular">-</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">Platform / Arch</span>
+                <span id="cpu-arch" class="kv-val">-</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">Runtime / Region</span>
+                <span id="cpu-runtime" class="kv-val">-</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">Load Average (1m · 5m · 15m)</span>
+                <span id="cpu-load" class="kv-val tabular">-</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Storage & Separate Cache Sub-Detail Card -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">Storage &amp; Cache</h2>
+            <span class="card-subtext">Instance memory footprint, bundle storage, and Vercel / in-memory cache telemetry</span>
+          </div>
+          <span id="memory-summary" class="meta-pill tabular">0 MB RSS</span>
+        </div>
+
+        <div class="usage-track" role="img" aria-label="Instance memory breakdown">
+          <div class="usage-fill">
+            <span id="seg-heap" class="usage-seg heap" style="flex-grow:1"></span>
+            <span id="seg-cache" class="usage-seg cache" style="display:none"></span>
+            <span id="seg-ext" class="usage-seg ext" style="display:none"></span>
+            <span id="seg-reserved" class="usage-seg reserved" style="display:none"></span>
+          </div>
+        </div>
+
+        <div class="usage-legend tabular">
+          <div class="legend-item">
+            <span class="legend-dot" style="background:var(--accent)"></span>
+            <span class="legend-label">Heap Core</span>
+            <span id="leg-heap" class="legend-val">0 B</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background:var(--warning-color)"></span>
+            <span class="legend-label">Catalog Cache</span>
+            <span id="leg-cache" class="legend-val">0 B</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background:var(--info-color)"></span>
+            <span class="legend-label">External &amp; Buffers</span>
+            <span id="leg-ext" class="legend-val">0 B</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot" style="background:var(--text-tertiary)"></span>
+            <span class="legend-label">Heap Reserved</span>
+            <span id="leg-reserved" class="legend-val">0 B</span>
+          </div>
+        </div>
+
+        <div class="storage-extra-row">
+          <div class="stat-box">
+            <span class="stat-label">Static Bundle</span>
+            <span id="bundle-size" class="stat-value tabular">0 B</span>
+            <span id="bundle-files" class="stat-sub tabular">0 static files in public/</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Ephemeral /tmp Disk</span>
+            <span id="tmp-disk" class="stat-value tabular">-</span>
+            <span id="tmp-disk-sub" class="stat-sub tabular">-</span>
+          </div>
+        </div>
+
+        <!-- Separate Cache Sub-Detail inside Storage Card -->
+        <div class="subcard cache-subdetail">
+          <div class="subcard-header">
+            <span class="subcard-title">Cache</span>
+            <span id="cache-warm-pill" class="meta-pill">Cold</span>
+          </div>
+
+          <div class="cache-columns">
+            <div class="cache-pane">
+              <div class="cache-pane-title">
+                <span>In-Memory Catalog Cache</span>
+                <span id="cache-ttl-text" class="card-subtext tabular">Expired / Empty</span>
+              </div>
+              <div class="ttl-track">
+                <div id="cache-ttl-fill" class="ttl-fill"></div>
+              </div>
+              <div class="stats-row">
+                <div class="stat-box">
+                  <span class="stat-label">Items</span>
+                  <span id="cache-items" class="stat-value tabular" style="font-size:16px">0</span>
+                  <span id="cache-pages" class="stat-sub tabular">0 pages</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">Cache Size</span>
+                  <span id="cache-size" class="stat-value tabular" style="font-size:16px">0 B</span>
+                  <span class="stat-sub">5m TTL</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">Hit Rate</span>
+                  <span id="cache-hit-rate" class="stat-value tabular" style="font-size:16px">-</span>
+                  <span id="cache-hits-sub" class="stat-sub tabular">0 hits · 0 misses</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">Warm State</span>
+                  <span class="stat-value" style="font-size:14px">Shared</span>
+                  <span class="stat-sub">Single Lambda</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="cache-pane">
+              <div class="cache-pane-title">
+                <span>Vercel Edge / CDN Cache</span>
+                <span id="edge-cache-status" class="meta-pill">Checking...</span>
+              </div>
+              <div class="kv-grid">
+                <div class="kv-item">
+                  <span class="kv-label">Cache-Control Policy</span>
+                  <span id="edge-policy" class="kv-val tabular">s-maxage=300s · max-age=60s</span>
+                </div>
+                <div class="kv-item">
+                  <span class="kv-label">Edge Inspection</span>
+                  <span id="edge-age" class="kv-val tabular">Inspected on /manifest.json</span>
+                </div>
+              </div>
+              <p class="cache-note">
+                Successful catalog responses carry <code>s-maxage=300</code> so Vercel's CDN serves repeat hits directly from edge cache before reaching this function instance.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Piano Strip (InstrumentView Aesthetic) -->
+      <section id="piano-card" class="card piano-card">
+        <div class="piano-toolbar">
+          <div class="piano-title-row">
+            <svg class="piano-title-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M15.75 2.5a.75.75 0 0 1 .75.75v9.5a2.75 2.75 0 1 1-1.5-2.45V5.74l-7 1.75v7.26a2.75 2.75 0 1 1-1.5-2.45V5a.75.75 0 0 1 .57-.73l8.5-2.12a.75.75 0 0 1 .18-.02Z" />
+            </svg>
+            <h2 class="card-title">Piano</h2>
+            <span id="piano-range-badge" class="piano-range-badge">C2 - C7</span>
+          </div>
+
+          <div class="piano-controls">
+            <div id="piano-layout-tabs" class="segmented-tabs" role="group" aria-label="Piano range layout" style="--tab-index: 0; --tab-count: 2;">
+              <div class="segmented-indicator" aria-hidden="true"></div>
+              <button type="button" class="segmented-btn" data-layout="61" aria-pressed="true" aria-label="61-Key">61<span class="key-collapse-part">-</span>K<span class="key-collapse-part">ey</span></button>
+              <button type="button" class="segmented-btn" data-layout="25" aria-pressed="false" aria-label="25-Key">25<span class="key-collapse-part">-</span>K<span class="key-collapse-part">ey</span></button>
+            </div>
+
+            <div id="piano-song-dropdown" class="piano-dropdown-slot"></div>
+
+            <button id="piano-upload-btn" type="button" class="icon-action-btn theme-ghost-button upload-btn" aria-label="Upload" data-tooltip="Upload">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path d="M12 15.5V4.5M12 4.5L7.5 9M12 4.5L16.5 9M4.5 15.5V17.75C4.5 18.7165 5.2835 19.5 6.25 19.5H17.75C18.7165 19.5 19.5 18.7165 19.5 17.75V15.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <input id="piano-file-input" type="file" accept=".mid,.midi" hidden />
+
+            <button id="piano-play-btn" type="button" class="play-main-btn" data-playing="false" aria-label="Play" title="Play"></button>
+
+            <button id="piano-sustain-btn" type="button" class="pedal-btn pedals-on" aria-pressed="true" aria-label="Toggle pedals"></button>
+
+            <div class="volume-control">
+              <button id="piano-mute-btn" type="button" class="theme-ghost-button vol-mute-btn" aria-pressed="false" aria-label="Mute" title="Mute"></button>
+              <div id="piano-volume-slider" class="inline-volume-slider"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="piano-progress-row" class="song-progress-row">
+          <span id="piano-progress-label" class="song-progress-title">Für Elise</span>
+          <span id="piano-time-current" class="time-label tabular">0:00</span>
+          <div id="piano-seekbar" class="seek-slider-wrap"></div>
+          <span id="piano-time-total" class="time-label tabular">0:00</span>
+        </div>
+
+        <div id="piano-rows" class="piano-rows"></div>
+
+        <div class="piano-hint">
+          <span>Click or drag across keys, play with your keyboard, hold <kbd>Space</kbd> for sustain, or drop any <code>.mid</code> file here.</span>
+          <span>Modeled after Auto MIDI Player Instrument View</span>
+        </div>
+      </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/dashboard.js"></script>
+</body>
+</html>
