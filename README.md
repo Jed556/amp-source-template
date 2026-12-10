@@ -71,7 +71,8 @@ Update [`public/manifest.json`](public/manifest.json) with your add-on's permane
     "search": "/api/search",
     "details": "/api/details?id={id}",
     "preview": "/api/preview?id={id}",
-    "download": "/api/download?id={id}"
+    "download": "/api/download?id={id}",
+    "health": "/api/health"
   }
 }
 ```
@@ -80,7 +81,7 @@ Update [`public/manifest.json`](public/manifest.json) with your add-on's permane
 - **`id`**: Permanent unique identifier for your source (max 200 characters). Keep item `id`s stable too, because AMP tracks downloaded songs and **Recents** by `(sourceId, itemId)`.
 - **`name`**: Display name shown in AMP's **Discover** switcher and **Settings → MIDI Sources**.
 - **`icon`**: Optional path (such as `/icon.png`) or public HTTPS URL for your source icon. Replace [`public/icon.png`](public/icon.png) with your own icon image.
-- **`endpoints`**: `browse` is required. All endpoint paths must resolve to the same HTTPS origin as your manifest. Remove any optional endpoint (`search`, `details`, `preview`, `download`) that your source does not support, and adjust [`test/source.test.js`](test/source.test.js) accordingly.
+- **`endpoints`**: `browse` is required. All endpoint paths must resolve to the same HTTPS origin as your manifest. Remove any optional endpoint (`search`, `details`, `preview`, `download`, `health`) that your source does not support, and adjust [`test/source.test.js`](test/source.test.js) accordingly.
 
 ### Step 3: Connect your catalog (`lib/provider.js`)
 
@@ -189,6 +190,7 @@ Open `GET /api/health` for the dashboard’s uncached JSON snapshot. The existin
 | **Details** (`details`) | `{id}` substituted with URL-encoded item ID | Single `Item` object |
 | **Preview** (`preview`) | `{id}` substituted with URL-encoded item ID | `{ "url": "<https-or-relative-midi-url>" }` |
 | **Download** (`download`) | `{id}` substituted with URL-encoded item ID | `{ "url": "<https-or-relative-midi-url>" }` |
+| **Health** (`health`) | `GET /api/health` | Current service status and dashboard metrics |
 
 ### Item schema
 

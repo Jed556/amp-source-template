@@ -40,7 +40,7 @@ test('uptime starts at the build and survives cold starts until the next build',
 
 test('follow manifest through browse, search, details, preview and download', async t => {
   delete process.env.SOURCE_CATALOG_URL;
-  assert.deepEqual(Object.keys(manifest.endpoints), ['browse', 'search', 'details', 'preview', 'download']);
+  assert.deepEqual(Object.keys(manifest.endpoints), ['browse', 'search', 'details', 'preview', 'download', 'health']);
   assert.equal(typeof apiHandler, 'function');
 
   const server = createServer((req, res) => apiHandler(req, res));
@@ -107,7 +107,8 @@ test('follow manifest through browse, search, details, preview and download', as
   assert.equal(snap2.traffic.totalRequests, snap.traffic.totalRequests);
   assert.equal(snap2.traffic.statusChecks, 2);
 
-  for (const path of ['/api/health', '/api/index?__action=health']) {
+  assert.equal(snap2.service.endpoints.health, '/api/health');
+  for (const path of [snap2.service.endpoints.health, '/api/index?__action=health']) {
     const healthRes = await request(path);
     assert.equal(healthRes.status, 200);
     assert.equal(healthRes.headers.get('cache-control'), 'no-store');
@@ -121,6 +122,8 @@ test('follow manifest through browse, search, details, preview and download', as
 
   // Verify dashboard assets & AMP branding
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('<span class="endpoint-pill">/api/health</span>'));
+  assert.ok(!html.includes('href="/api/health"'));
   assert.ok(html.includes('Auto MIDI Player'));
   assert.ok(html.includes('MIDI Source Add-on'));
   assert.ok(html.includes('>Piano<'));
