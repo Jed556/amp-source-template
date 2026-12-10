@@ -782,7 +782,11 @@ function updateDashboard(data, charts) {
   // Traffic card
   if ($('total-requests')) $('total-requests').textContent = formatNumber(traffic.totalRequests);
   if ($('traffic-scope')) {
-    $('traffic-scope').textContent = traffic.scope === 'persistent' ? 'Global Persistent' : 'Warm Instance';
+    const badge = $('traffic-scope');
+    badge.textContent = traffic.scope === 'persistent' ? 'Global Persistent' : 'Warm Instance';
+    badge.title = traffic.scope === 'persistent' ? 'Traffic saved across server instances'
+      : traffic.persistence === 'unavailable' ? 'Shared storage is unavailable. Showing this instance.'
+      : 'This instance keeps traffic in memory. Connect shared storage to retain traffic across restarts.';
   }
   if ($('in-flight')) $('in-flight').textContent = formatNumber(traffic.inFlight);
   if ($('peak-in-flight')) $('peak-in-flight').textContent = `Peak ${formatNumber(traffic.peakInFlight)}`;
@@ -959,7 +963,7 @@ document.addEventListener('DOMContentLoaded', () => {
       refreshIcon.setLoading(true);
     }
     try {
-      const res = await fetch(forceProbe ? '/api/status?probe=1' : '/api/status', { cache: 'no-store' });
+      const res = await fetch(forceProbe ? '/api/health?probe=1' : '/api/health', { cache: 'no-store' });
       if (!res.ok) throw Error(`HTTP ${res.status}`);
       const data = await res.json();
       if ($('error-banner')) $('error-banner').hidden = true;

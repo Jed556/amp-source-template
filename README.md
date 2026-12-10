@@ -141,14 +141,14 @@ The default test suite starts a local server against your manifest endpoints and
 2. Set the project root to your template folder.
 3. Choose Framework Preset: **Other**.
 4. Select **Node.js 22.x**.
-5. Leave the **Build Command** empty and set **Output Directory** to `public`.
+5. Set **Output Directory** to `public`. The repository configures `npm run build` to record the timestamp used for dashboard uptime.
 6. Optional environment variables in Vercel Project Settings:
    - `SOURCE_CATALOG_URL`: public HTTPS JSON catalog URL for the built-in adapter.
    - `SOURCE_WEBSITE_URL` / `SOURCE_WEBSITE_LABEL`: source website URL and label linked in the status dashboard header.
-   - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` & `KV_REST_API_TOKEN`): optional persistent request counter across cold starts.
+   - Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` and `KV_REST_API_TOKEN`) for shared traffic history. It retains request and response counts, health polls, peak concurrency observed on one instance, last request time, the last 200 latency samples, and the one-minute activity chart across cold starts. Without shared storage, counters last for the current server instance.
 7. Deploy, then open `https://<your-deployment>/` (status dashboard), `https://<your-deployment>/manifest.json`, and `https://<your-deployment>/api/browse` in your browser to confirm everything works.
 
-Any other Node.js HTTPS host works as well, provided static files in `public/` and functions under `api/` are served at the matching paths.
+On other Node.js HTTPS hosts, run `npm run build` once per deployment and serve static files in `public/` and functions under `api/` at the matching paths. A local checkout run without a build uses the modification time of `package.json`.
 
 ### Step 6: Load it into AMP (or submit to the Official Directory)
 
@@ -179,6 +179,8 @@ Any other Node.js HTTPS host works as well, provided static files in `public/` a
 All manifest endpoints use HTTP `GET` on paths relative to the manifest's origin. Clients URL-encode each item ID substituted for `{id}`. Return JSON for every response; AMP owns UI layout and renders all metadata as plain text.
 
 ### Endpoints
+
+Open `GET /api/health` for the dashboard’s uncached JSON snapshot. The existing `/api/status` route returns the same data. Both routes count as health polls. `status` reports upstream health and `traffic.persistence` shows whether shared storage is available. Current concurrency, CPU, memory, and cache describe the serving instance.
 
 | Action | Request | Success Response (`200`) |
 | --- | --- | --- |

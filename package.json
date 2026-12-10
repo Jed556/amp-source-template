@@ -1,12 +1,13 @@
 {
   "name": "amp-source-template",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "engines": {
     "node": "22.x"
   },
   "scripts": {
+    "build": "node scripts/stamp-deployment.mjs",
     "start": "node dev.js",
     "test": "node --test"
   }

@@ -66,7 +66,7 @@
                   <span id="protocol-badge" class="meta-pill">Protocol v1</span>
                   <span id="version-badge" class="meta-pill tabular">v0.2.0</span>
                   <span id="runtime-badge" class="meta-pill">Vercel · local</span>
-                  <span id="uptime-badge" class="meta-pill tabular">Uptime 0s</span>
+                  <span id="uptime-badge" class="meta-pill tabular" title="Time since the last add-on build">Uptime pending</span>
                 </div>
               </div>
             </div>
@@ -88,6 +88,7 @@
                 <span id="refresh-icon-slot" class="btn-icon-slot" aria-hidden="true"></span>
                 <span>Refresh</span>
               </button>
+              <a href="/api/health" class="btn theme-ghost-button" target="_blank" rel="noopener noreferrer">Health JSON</a>
             </div>
           </div>
 
@@ -162,7 +163,7 @@
               <span class="stat-sub">MIDI endpoints</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">Ongoing</span>
+              <span class="stat-label" title="Active MIDI requests on this server instance">Ongoing</span>
               <span id="in-flight" class="stat-value tabular">0</span>
               <span id="peak-in-flight" class="stat-sub tabular">Peak 0</span>
             </div>

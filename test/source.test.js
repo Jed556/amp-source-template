@@ -1,11 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createMetrics } from '../lib/metrics.js';
 import apiHandler from '../api/index.js';
 import { endpoint } from '../lib/api.js';
 
 const manifest = JSON.parse(await readFile(new URL('../public/manifest.json', import.meta.url)));
+
+test('uptime starts at the build and survives cold starts until the next build', async t => {
+  const publicDir = await mkdtemp(join(tmpdir(), 'amp-uptime-'));
+  t.after(() => rm(publicDir, { recursive: true, force: true }));
+  const stamp = join(publicDir, 'deployment.json');
+  const snapshot = () => createMetrics({ publicDir }).getSnapshot();
+  const checkout = await snapshot();
+  const pkg = await stat(new URL('../package.json', import.meta.url));
+  assert.equal(checkout.service.startedAt, pkg.mtime.getTime());
+
+  const builtAt = Date.UTC(2025, 0, 1);
+  let now = builtAt + 86_400_000;
+  t.mock.method(Date, 'now', () => now);
+  await writeFile(stamp, JSON.stringify({ builtAt }));
+  const first = await snapshot();
+  assert.equal(first.service.startedAt, builtAt);
+  assert.equal(first.service.uptimeSeconds, 86_400);
+
+  now += 300_000;
+  const coldStart = await snapshot();
+  assert.equal(coldStart.service.startedAt, builtAt);
+  assert.equal(coldStart.service.uptimeSeconds, 86_700);
+
+  await writeFile(stamp, JSON.stringify({ builtAt: now }));
+  const updated = await snapshot();
+  assert.equal(updated.service.startedAt, now);
+  assert.equal(updated.service.uptimeSeconds, 0);
+});
 
 test('follow manifest through browse, search, details, preview and download', async t => {
   delete process.env.SOURCE_CATALOG_URL;
@@ -75,6 +106,18 @@ test('follow manifest through browse, search, details, preview and download', as
   const snap2 = await (await request('/api/status')).json();
   assert.equal(snap2.traffic.totalRequests, snap.traffic.totalRequests);
   assert.equal(snap2.traffic.statusChecks, 2);
+
+  for (const path of ['/api/health', '/api/index?__action=health']) {
+    const healthRes = await request(path);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get('cache-control'), 'no-store');
+    const health = await healthRes.json();
+    assert.equal(health.status, snap2.status);
+    assert.equal(health.service.startedAt, snap2.service.startedAt);
+    assert.equal(health.traffic.totalRequests, snap2.traffic.totalRequests);
+    assert.ok(health.cpu && health.storage);
+  }
+  assert.equal((await request('/api/health', { method: 'POST' })).status, 405);
 
   // Verify dashboard assets & AMP branding
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
