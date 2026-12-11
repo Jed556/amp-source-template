@@ -63,6 +63,7 @@ Update [`public/manifest.json`](public/manifest.json) with your add-on's permane
 ```json
 {
   "protocolVersion": 1,
+  "templateVersion": "0.3.2",
   "id": "my-midi-catalog",
   "name": "My MIDI Catalog",
   "icon": "/icon.png",
@@ -77,9 +78,11 @@ Update [`public/manifest.json`](public/manifest.json) with your add-on's permane
 }
 ```
 
-- **`protocolVersion`**: Must be `1`.
+- **`protocolVersion`** identifies the API contract. Use `1` for this template. Adding an optional endpoint or moving a path on the same HTTPS origin is compatible. Increment this number for breaking API changes.
+- **`templateVersion`** records the upstream template release you have adopted, currently `0.3.2`. Update it when you bring your add-on up to date. Your add-on’s own package version can advance independently. AMP shows **Outdated Add-on** for missing, invalid, or pre-`0.3.0` template information or an older protocol.
+- **`minAppVersion`** is an optional semantic version. Set it to the first released AMP version supporting a feature your add-on requires, such as its sign-in method. A newer required app or protocol, or an unsupported sign-in contract, produces **Outdated App**. Both warnings allow compatible public operations to continue.
 - **`id`**: Permanent unique identifier for your source (max 200 characters). Keep item `id`s stable too, because AMP tracks downloaded songs and **Recents** by `(sourceId, itemId)`.
-- **`name`**: Display name shown in AMP's **Discover** switcher and **Settings → MIDI Sources**.
+- **`name`** appears when hovering over the source icon on a Discover card and in **Settings → MIDI Sources**.
 - **`icon`**: Optional path (such as `/icon.png`) or public HTTPS URL for your source icon. Replace [`public/icon.png`](public/icon.png) with your own icon image.
 - **`endpoints`**: `browse` is required. All endpoint paths must resolve to the same HTTPS origin as your manifest. Remove any optional endpoint (`search`, `details`, `preview`, `download`, `health`) that your source does not support, and adjust [`test/source.test.js`](test/source.test.js) accordingly.
 

@@ -1,5 +1,6 @@
 {
   "protocolVersion": 1,
+  "templateVersion": "0.3.2",
   "id": "example-midi",
   "name": "Example MIDI",
   "icon": "/icon.png",
