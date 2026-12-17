@@ -8,6 +8,12 @@ Once deployed over HTTPS, anyone can paste your add-on's `manifest.json` URL int
 
 ---
 
+## Optional Cloudflare verification
+
+If Cloudflare protects your public JSON API, keep `manifest.json` accessible and add `"cloudflare": { "origin": "https://source.example" }` to the manifest. Use the manifest's exact HTTPS origin without a trailing slash. Omit this field for unprotected sources and sources with accounts.
+
+AMP recognizes HTTP 403 with [Cloudflare's challenge header](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/) on that origin. It opens the site in a private verification window when a catalog request needs it. A background health check can offer verification in Health. Neither a generic 403 nor a 5xx error opens the window. A challenge on a different upstream host needs a reviewed adapter in AMP.
+
 ## Using an Add-on in Auto MIDI Player
 
 If you want to install a deployed MIDI Source add-on into AMP:
