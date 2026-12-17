@@ -10,6 +10,17 @@ import { endpoint } from '../lib/api.js';
 
 const manifest = JSON.parse(await readFile(new URL('../public/manifest.json', import.meta.url)));
 
+test('health exposes the current upstream HTTP failure independently of historical counters', async () => {
+  for (const httpStatus of [500, 503, 599, null]) {
+    const metrics = createMetrics({ probeUpstream: async () => ({ reachable: httpStatus !== null, httpStatus }) });
+    const snapshot = await metrics.getSnapshot();
+    assert.equal(snapshot.status, 'unavailable');
+    assert.equal(snapshot.service.upstream.reachable, false);
+    assert.equal(snapshot.service.upstream.httpStatus, httpStatus);
+    assert.equal(snapshot.traffic.responses.serverError, 0);
+  }
+});
+
 test('uptime starts at the build and survives cold starts until the next build', async t => {
   const publicDir = await mkdtemp(join(tmpdir(), 'amp-uptime-'));
   t.after(() => rm(publicDir, { recursive: true, force: true }));

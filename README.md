@@ -49,6 +49,7 @@ With the server running, test the sample endpoints locally:
 - Browse catalog: <http://127.0.0.1:3000/api/browse>
 - Search catalog: <http://127.0.0.1:3000/api/search?q=piano>
 - Song details: <http://127.0.0.1:3000/api/details?id=middle-c>
+- Health: <http://127.0.0.1:3000/api/health>
 
 Run the built-in test suite anytime to check contract compliance:
 
@@ -185,6 +186,8 @@ All manifest endpoints use HTTP `GET` on paths relative to the manifest's origin
 ### Endpoints
 
 Open `GET /api/health` for the dashboard’s uncached JSON snapshot. The existing `/api/status` route returns the same data. Both routes count as health polls. `status` reports upstream health and `traffic.persistence` shows whether shared storage is available. Current concurrency, CPU, memory, and cache describe the serving instance.
+
+AMP checks the advertised public health endpoint for connected sources in **Settings → MIDI Sources**. The heart button also works on disconnected sources and sends no account cookies. Keep this endpoint on the manifest origin and exclude secrets from its response. For a custom probe, report the latest HTTP status as a number in `service.upstream.httpStatus` or `null` if no HTTP response arrived. AMP displays a 5xx tag for a failing endpoint or upstream, even when the health snapshot itself returns HTTP 200. Historical traffic counters do not trigger this tag.
 
 | Action | Request | Success Response (`200`) |
 | --- | --- | --- |
